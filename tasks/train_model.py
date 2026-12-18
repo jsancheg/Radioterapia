@@ -1,3 +1,4 @@
+from prefect import task
 import pandas as pd
 import numpy as np
 from src.fc_prophet import tune_total, bottom_up_models, top_down_total, fc_bottom_up_test, cal_residual_matrix
@@ -7,6 +8,7 @@ import ast
 from config.settings import OUTPUT_PATH
 #from src.notebooks.top_down_tipo_dia_regressor import forecast
 
+@task(timeout_seconds=3600)
 def training(path_demanda):
     param_grid = {
     "changepoint_prior_scale": [0.01, 0.1, 0.5],
