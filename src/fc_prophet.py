@@ -1,4 +1,4 @@
-from IPython.testing.plugin.simplevars import x
+#from IPython.testing.plugin.simplevars import x
 import pandas as pd
 import numpy as np
 #from numpy.f2py.crackfortran import l
