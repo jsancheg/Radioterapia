@@ -22,7 +22,11 @@ def _matrix_to_long(mat, labels, dates, name):
     df["ds"] = pd.to_datetime(df["ds"])
     return df
 
-def _actuals_long(df, equipos, regressors=None):
+
+CAPACITY_COL = "capacidad"              # daily capacity, same units a y (patients/day)
+CAPACITY_MAX_COL = "capacidad_max"      # capacidad ceilling to plot against the forecast
+
+def _actuals_long(df, equipos, regressors=None, capacity_col = CAPACITY_COL):
     """Actual y per equipment + total (= sum of equipment) in long format: ds, serie, y [, regressors].
     Regressors: equipment rows carry the equiment's own values; the 'total' row carries the regressors
     averaged across equipments -- exactly what the total model sees
@@ -37,6 +41,12 @@ def _actuals_long(df, equipos, regressors=None):
         reg_total = d.groupby("ds")[list(regressors)].mean().reset_index()
         reg_total.insert(1, "serie", "total")
         out = out.merge(pd.concat([reg_total, reg_team], ignore_index=True), on=["ds", "serie"], how="left")
+
+        if capacity_col in regressors:
+            cap_total = d[d["equipo"].isin(list(equipos))].drop_duplicates(["ds","equipo"]).groupby("ds")[capacity_col].sum()
+            out[CAPACITY_MAX_COL] = out[capacity_col]
+            is_tot = out["serie"] == "total"
+            out.loc[is_tot, CAPACITY_MAX_COL] = out.loc[is_tot, "ds"].map(cap_total).values
     return out
 
 def _build_tables(dates, labels, y_long, mats):
@@ -57,7 +67,7 @@ def _build_tables(dates, labels, y_long, mats):
     wide.columns = [f"{m}_{s}" for m,s in wide.columns]
     return long_df, wide.reset_index()
 
-TABLEAU_MEASURES = ["y","yhat", "yhat_mint", "yhat_mint_shrink", "capacidad", "festivo", "findesemana",
+TABLEAU_MEASURES = ["y","yhat", "yhat_mint", "yhat_mint_shrink", "capacidad", "festivo", "fin_de_semana",
                     "control_de_calidad", "falla","mantenimiento"]
 
 def _tableau_long(fc_long, split=None, measures=TABLEAU_MEASURES):
